@@ -4,10 +4,10 @@
   "codeowners": ["@spazyeti24"],
   "config_flow": true,
   "dependencies": [],
-  "documentation": "https://github.com/spazyeti24/ha-honda-prologue",
+  "documentation": "https://github.com/spazyeti24/HA-Honda-EV-connection",
   "integration_type": "device",
   "iot_class": "cloud_polling",
-  "issue_tracker": "https://github.com/spazyeti24/ha-honda-prologue/issues",
+  "issue_tracker": "https://github.com/spazyeti24/HA-Honda-EV-connection/issues",
   "requirements": ["paho-mqtt>=2.0.0"],
   "version": "0.1.0"
 }

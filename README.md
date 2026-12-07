@@ -19,7 +19,7 @@ and flash the lights.
 ## Install (Marketplace / HACS)
 
 1. In Home Assistant open **Marketplace** → ⋮ → **Custom repositories**.
-2. Add `https://github.com/spazyeti24/ha-honda-prologue` as an **Integration**.
+2. Add `https://github.com/spazyeti24/HA-Honda-EV-connection` as an **Integration**.
 3. Install **Honda Prologue** and restart Home Assistant.
 4. **Settings → Devices & services → Add integration → Honda Prologue**, then
    sign in with your HondaLink email, password and vehicle PIN.
