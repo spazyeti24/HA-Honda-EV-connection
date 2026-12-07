@@ -1,3 +1,5 @@
+<p align="center"><img src="images/logo.jpg" alt="HA Honda EV connection logo" width="600"></p>
+
 # Honda Prologue for Home Assistant
 
 An unofficial Home Assistant integration for the Honda Prologue (and other
