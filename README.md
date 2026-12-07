@@ -5,6 +5,12 @@ vehicles on Honda's EV connected services). It shows battery, range and
 charging status, and can start or stop cabin climate, lock and unlock,
 and flash the lights.
 
+> **Built with AI:** This integration was written by Claude, an AI model made by
+> Anthropic, at the request of the repository owner. The code was tested against
+> a simulated Honda service before release, but it has not been reviewed line by
+> line by a human developer. Use it at your own risk, and please open an issue if
+> something doesn't work.
+
 > **Credit:** This integration is built on the work of
 > **[Logue](https://github.com/mcspencehouse/logue-app)** by
 > [mcspencehouse](https://github.com/mcspencehouse), an unofficial Honda EV
