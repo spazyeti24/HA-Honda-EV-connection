@@ -1,0 +1,67 @@
+# Honda Prologue for Home Assistant
+
+An unofficial Home Assistant integration for the Honda Prologue (and other
+vehicles on Honda's EV connected services). It shows battery, range and
+charging status, and can start or stop cabin climate, lock and unlock,
+and flash the lights.
+
+> **Credit:** This integration is built on the work of
+> **[Logue](https://github.com/mcspencehouse/logue-app)** by
+> [mcspencehouse](https://github.com/mcspencehouse), an unofficial Honda EV
+> companion app released under the MIT License. The Honda sign-in, MQTT
+> status and remote-command logic were ported from Logue and adapted for
+> Home Assistant. Thank you!
+
+> **Not affiliated with Honda.** This uses Honda's private cloud services,
+> the same way the official app does. It may stop working if Honda changes
+> them. Use at your own risk.
+
+## Install (Marketplace / HACS)
+
+1. In Home Assistant open **Marketplace** → ⋮ → **Custom repositories**.
+2. Add `https://github.com/spazyeti24/ha-honda-prologue` as an **Integration**.
+3. Install **Honda Prologue** and restart Home Assistant.
+4. **Settings → Devices & services → Add integration → Honda Prologue**, then
+   sign in with your HondaLink email, password and vehicle PIN.
+
+## What you get
+
+| Entity | What it does |
+| --- | --- |
+| Battery, Range | State of charge and estimated range |
+| Charging status, Plugged in, Charging | Charging state |
+| Charge target, Charge complete | Target level and estimated finish time |
+| Odometer, Tire pressure ×4 | Vehicle data |
+| Climate, Climate running | Cabin climate status |
+| **Refresh** button | Ask the car for fresh data right now |
+| Start climate / Stop climate buttons | Precondition the cabin |
+| Climate temperature | Temperature (°F) used by Start climate |
+| Lock / Unlock / Flash lights buttons | Remote commands (Sound horn is disabled by default) |
+| **Update interval** | How often to check the car, in minutes. **0 = manual only** |
+| Charge target level (disabled by default) | Change the car's charge limit |
+
+There is also an action, `honda_prologue.start_climate`, with an optional
+`temperature`, for use in automations.
+
+## How often it checks the car
+
+Each check asks the car to wake its modem and report in. Checking every
+minute around the clock could drain the 12 V battery, so the default is
+**every 30 minutes**. Change it any time with the **Update interval**
+setting on the device page (or the integration's **Configure** button).
+Set it to **0** to only update when you press **Refresh**. After any
+command, the integration checks again about 30 and 90 seconds later.
+
+If the car doesn't answer (asleep or no signal), the last known values
+stay on screen and the next check tries again.
+
+## Privacy
+
+Your HondaLink password and PIN are stored in Home Assistant's config
+entry, like any other account integration. The PIN is never written to
+the log.
+
+## License
+
+MIT. See [LICENSE](LICENSE). Includes code adapted from Logue,
+Copyright (c) 2024 Logue App Contributors.

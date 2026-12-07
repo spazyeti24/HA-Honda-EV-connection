@@ -1,0 +1,13 @@
+{
+  "domain": "honda_prologue",
+  "name": "Honda Prologue",
+  "codeowners": ["@spazyeti24"],
+  "config_flow": true,
+  "dependencies": [],
+  "documentation": "https://github.com/spazyeti24/ha-honda-prologue",
+  "integration_type": "device",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/spazyeti24/ha-honda-prologue/issues",
+  "requirements": ["paho-mqtt>=2.0.0"],
+  "version": "0.1.0"
+}

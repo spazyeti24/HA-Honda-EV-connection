@@ -1,0 +1,15 @@
+start_climate:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: honda_prologue
+    temperature:
+      required: false
+      example: 72
+      selector:
+        number:
+          min: 60
+          max: 85
+          unit_of_measurement: "°F"

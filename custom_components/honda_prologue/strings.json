@@ -1,0 +1,56 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Sign in to HondaLink",
+        "description": "Use the same email and password as the HondaLink app. The PIN is your vehicle's remote-command PIN.",
+        "data": {
+          "username": "Email",
+          "password": "Password",
+          "pin": "Vehicle PIN"
+        }
+      },
+      "vehicle": {
+        "title": "Choose your vehicle",
+        "data": { "vin": "Vehicle" }
+      },
+      "reauth_confirm": {
+        "title": "Sign in again",
+        "description": "Honda rejected the saved password for {username}. Enter it again.",
+        "data": { "password": "Password" }
+      }
+    },
+    "error": {
+      "invalid_auth": "Honda rejected the email or password.",
+      "cannot_connect": "Could not reach Honda's servers. Try again shortly.",
+      "no_vehicles": "No vehicles were found on this HondaLink account.",
+      "unknown": "Unexpected error. Check the Home Assistant log."
+    },
+    "abort": {
+      "already_configured": "This vehicle is already set up.",
+      "reauth_successful": "Signed in again."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Honda Prologue options",
+        "description": "How often Home Assistant asks the car for an update. Set 0 to only update when you press Refresh. Checking very often can wake the car and drain its 12V battery.",
+        "data": {
+          "scan_interval": "Update interval (minutes, 0 = manual only)",
+          "pin": "New vehicle PIN (leave blank to keep current)"
+        }
+      }
+    }
+  },
+  "services": {
+    "start_climate": {
+      "name": "Start climate",
+      "description": "Start cabin climate (preheat or precool) on the car.",
+      "fields": {
+        "device_id": { "name": "Vehicle", "description": "The car to start." },
+        "temperature": { "name": "Temperature", "description": "Cabin temperature in °F. Uses the Climate temperature setting if left out." }
+      }
+    }
+  }
+}
