@@ -1,10 +1,10 @@
 /*
- * Honda Prologue card for Home Assistant.
+ * Honda EV card for Home Assistant.
  * Ships with the honda_prologue integration and loads automatically.
  * Written by Claude (Anthropic) for spazyeti24/HA-Honda-EV-connection.
  */
 
-const CARD_VERSION = "0.2.0";
+const CARD_VERSION = "0.2.1";
 const DOMAIN = "honda_prologue";
 const STATIC = "/honda_prologue";
 
@@ -269,7 +269,7 @@ class HondaPrologueCard extends HTMLElement {
     }
     const c = this._config;
     const device = this._hass.devices && this._hass.devices[c.device_id];
-    const name = c.name || (device && (device.name_by_user || device.name)) || "Honda Prologue";
+    const name = c.name || (device && (device.name_by_user || device.name)) || "Honda EV";
 
     const bat = this._state("battery");
     const batVal = ok(bat) ? Math.round(Number(bat.state)) : null;
@@ -443,16 +443,18 @@ class HondaPrologueCard extends HTMLElement {
   }
 }
 
-if (!customElements.get("honda-prologue-card")) {
-  customElements.define("honda-prologue-card", HondaPrologueCard);
+if (!customElements.get("honda-ev-card")) {
+  customElements.define("honda-ev-card", HondaPrologueCard);
+  // Older name, kept so existing dashboards keep working.
+  customElements.define("honda-prologue-card", class extends HondaPrologueCard {});
   window.customCards = window.customCards || [];
   window.customCards.push({
-    type: "honda-prologue-card",
-    name: "Honda Prologue",
+    type: "honda-ev-card",
+    name: "Honda EV",
     description: "Battery, range, charging, climate and remote controls for your Honda EV.",
     preview: true,
     documentationURL: "https://github.com/spazyeti24/HA-Honda-EV-connection",
   });
-  console.info(`%c HONDA-PROLOGUE-CARD %c ${CARD_VERSION} `,
+  console.info(`%c HONDA-EV-CARD %c ${CARD_VERSION} `,
     "color:#fff;background:#2f6fb5;font-weight:600", "color:#2f6fb5;background:#fff");
 }

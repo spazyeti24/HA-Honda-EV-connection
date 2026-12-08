@@ -1,6 +1,6 @@
 {
   "domain": "honda_prologue",
-  "name": "Honda Prologue",
+  "name": "Honda EV",
   "after_dependencies": [
     "frontend",
     "http"
@@ -17,5 +17,5 @@
   "requirements": [
     "paho-mqtt>=2.0.0"
   ],
-  "version": "0.2.0"
+  "version": "0.2.1"
 }

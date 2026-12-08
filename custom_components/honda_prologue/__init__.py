@@ -1,4 +1,4 @@
-"""Honda Prologue integration for Home Assistant.
+"""Honda EV integration for Home Assistant.
 
 Based on the Logue app by mcspencehouse
 (https://github.com/mcspencehouse/logue-app, MIT License).
@@ -33,7 +33,7 @@ from .coordinator import PrologueCoordinator
 _LOGGER = logging.getLogger(__name__)
 
 CARD_URL = "/honda_prologue"
-CARD_VERSION = "0.2.0"
+CARD_VERSION = "0.2.1"
 
 PLATFORMS: list[Platform] = [
     Platform.BINARY_SENSOR,
@@ -69,7 +69,7 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
                     coordinator = entry.runtime_data
                     break
         if coordinator is None:
-            raise ServiceValidationError("That device is not a Honda Prologue")
+            raise ServiceValidationError("That device is not a Honda EV")
         temperature = int(
             call.data.get(ATTR_TEMPERATURE)
             or coordinator.climate_temperature
@@ -106,7 +106,7 @@ async def _async_register_card(hass: HomeAssistant) -> None:
         )
         add_extra_js_url(hass, f"{CARD_URL}/honda-prologue-card.js?v={CARD_VERSION}")
     except Exception:  # noqa: BLE001 - the card is optional; never block setup
-        _LOGGER.warning("Could not register the Honda Prologue dashboard card", exc_info=True)
+        _LOGGER.warning("Could not register the Honda EV dashboard card", exc_info=True)
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: PrologueConfigEntry) -> bool:

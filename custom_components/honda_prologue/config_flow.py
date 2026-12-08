@@ -61,7 +61,7 @@ def _vehicle_title(vehicle: dict[str, Any]) -> str:
         for key in ("ModelYear", "DivisionName", "ModelCode")
         if vehicle.get(key)
     ]
-    return " ".join(parts) or "Honda Prologue"
+    return " ".join(parts) or "Honda EV"
 
 
 def _interval_schema(default: int) -> vol.Schema:

@@ -1,9 +1,10 @@
 <p align="center"><img src="images/logo.jpg" alt="HA Honda EV connection logo" width="600"></p>
 
-# Honda Prologue for Home Assistant
+# Honda EV for Home Assistant
 
-An unofficial Home Assistant integration for the Honda Prologue (and other
-vehicles on Honda's EV connected services). It shows battery, range and
+An unofficial Home Assistant integration for Honda EVs on Honda's connected
+services, built and tested on the Honda Prologue. (Its internal ID is still
+`honda_prologue` so existing installs keep working.) It shows battery, range and
 charging status, and can start or stop cabin climate, lock and unlock,
 and flash the lights.
 
@@ -28,8 +29,8 @@ and flash the lights.
 
 1. In Home Assistant open **Marketplace** → ⋮ → **Custom repositories**.
 2. Add `https://github.com/spazyeti24/HA-Honda-EV-connection` as an **Integration**.
-3. Install **Honda Prologue** and restart Home Assistant.
-4. **Settings → Devices & services → Add integration → Honda Prologue**, then
+3. Install **Honda EV** and restart Home Assistant.
+4. **Settings → Devices & services → Add integration → Honda EV**, then
    sign in with your HondaLink email, password and vehicle PIN.
 
 ## What you get
@@ -57,7 +58,7 @@ The integration includes its own dashboard card. Nothing extra to install:
 it loads automatically once the integration is set up.
 
 1. Edit a dashboard and choose **Add card**.
-2. Search for **Honda Prologue** and pick your car.
+2. Search for **Honda EV** and pick your car.
 
 The card shows battery and range (with your charge target marked on the bar),
 charging status, last check time, climate start/stop with a temperature
@@ -67,7 +68,7 @@ and tire pressures. Tap the battery, status or a tire to open its history.
 YAML version:
 
 ```yaml
-type: custom:honda-prologue-card
+type: custom:honda-ev-card
 device_id: <your car's device id>
 show_controls: true   # optional
 show_tires: true      # optional

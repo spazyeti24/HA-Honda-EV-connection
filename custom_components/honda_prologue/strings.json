@@ -34,7 +34,7 @@
   "options": {
     "step": {
       "init": {
-        "title": "Honda Prologue options",
+        "title": "Honda EV options",
         "description": "How often Home Assistant asks the car for an update. Set 0 to only update when you press Refresh. Checking very often can wake the car and drain its 12V battery.",
         "data": {
           "scan_interval": "Update interval (minutes, 0 = manual only)",
