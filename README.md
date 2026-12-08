@@ -51,6 +51,28 @@ and flash the lights.
 There is also an action, `honda_prologue.start_climate`, with an optional
 `temperature`, for use in automations.
 
+## Dashboard card
+
+The integration includes its own dashboard card. Nothing extra to install:
+it loads automatically once the integration is set up.
+
+1. Edit a dashboard and choose **Add card**.
+2. Search for **Honda Prologue** and pick your car.
+
+The card shows battery and range (with your charge target marked on the bar),
+charging status, last check time, climate start/stop with a temperature
+stepper, lock/unlock (unlock asks to confirm), flash lights, a refresh button
+and tire pressures. Tap the battery, status or a tire to open its history.
+
+YAML version:
+
+```yaml
+type: custom:honda-prologue-card
+device_id: <your car's device id>
+show_controls: true   # optional
+show_tires: true      # optional
+```
+
 ## How often it checks the car
 
 Each check asks the car to wake its modem and report in. Checking every

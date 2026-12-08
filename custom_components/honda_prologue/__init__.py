@@ -6,6 +6,9 @@ Based on the Logue app by mcspencehouse
 
 from __future__ import annotations
 
+import logging
+from pathlib import Path
+
 import voluptuous as vol
 
 from homeassistant.config_entries import ConfigEntry
@@ -26,6 +29,11 @@ from .const import (
     SERVICE_START_CLIMATE,
 )
 from .coordinator import PrologueCoordinator
+
+_LOGGER = logging.getLogger(__name__)
+
+CARD_URL = "/honda_prologue"
+CARD_VERSION = "0.2.0"
 
 PLATFORMS: list[Platform] = [
     Platform.BINARY_SENSOR,
@@ -77,7 +85,28 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     hass.services.async_register(
         DOMAIN, SERVICE_START_CLIMATE, _start_climate, schema=START_CLIMATE_SCHEMA
     )
+    await _async_register_card(hass)
     return True
+
+
+async def _async_register_card(hass: HomeAssistant) -> None:
+    """Serve the dashboard card and load it in the frontend automatically."""
+    if getattr(hass, "http", None) is None or "frontend" not in hass.config.components:
+        return
+    try:
+        from homeassistant.components.frontend import add_extra_js_url
+        from homeassistant.components.http import StaticPathConfig
+
+        await hass.http.async_register_static_paths(
+            [
+                StaticPathConfig(
+                    CARD_URL, str(Path(__file__).parent / "frontend"), False
+                )
+            ]
+        )
+        add_extra_js_url(hass, f"{CARD_URL}/honda-prologue-card.js?v={CARD_VERSION}")
+    except Exception:  # noqa: BLE001 - the card is optional; never block setup
+        _LOGGER.warning("Could not register the Honda Prologue dashboard card", exc_info=True)
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: PrologueConfigEntry) -> bool:

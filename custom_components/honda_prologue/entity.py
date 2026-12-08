@@ -18,6 +18,9 @@ class PrologueEntity(CoordinatorEntity[PrologueCoordinator]):
         super().__init__(coordinator)
         entry = coordinator.config_entry
         self._attr_unique_id = f"{coordinator.vin}_{key}"
+        # Stable tag the dashboard card uses to find each entity, even if
+        # the user renames the entity ID.
+        self._attr_translation_key = key
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, coordinator.vin)},
             manufacturer=MANUFACTURER,
