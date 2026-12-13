@@ -33,7 +33,7 @@ from .coordinator import PrologueCoordinator
 _LOGGER = logging.getLogger(__name__)
 
 CARD_URL = "/honda_prologue"
-CARD_VERSION = "0.3.0"
+CARD_VERSION = "0.3.1"
 
 PLATFORMS: list[Platform] = [
     Platform.BINARY_SENSOR,
