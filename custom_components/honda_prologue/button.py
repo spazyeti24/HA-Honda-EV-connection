@@ -21,10 +21,7 @@ class PrologueButtonDescription(ButtonEntityDescription):
 
 
 async def _start_climate(c: PrologueCoordinator) -> None:
-    temp = int(c.climate_temperature or DEFAULT_CLIMATE_TEMP_F)
-    await c.async_run_command(
-        "Start climate", lambda: c.api.start_climate(c.vin, c.pin, temp)
-    )
+    await c.async_start_climate(int(c.climate_temperature or DEFAULT_CLIMATE_TEMP_F))
 
 
 BUTTONS: tuple[PrologueButtonDescription, ...] = (

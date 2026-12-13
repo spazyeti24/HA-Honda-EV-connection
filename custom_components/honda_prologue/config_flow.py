@@ -31,11 +31,14 @@ from homeassistant.helpers.selector import (
 
 from .api import HondaApi, HondaAuthError, HondaError
 from .const import (
+    CONF_CLIMATE_TIMEOUT,
     CONF_PIN,
     CONF_SCAN_INTERVAL,
     CONF_VIN,
+    DEFAULT_CLIMATE_TIMEOUT,
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
+    MAX_CLIMATE_TIMEOUT,
     MAX_SCAN_INTERVAL,
     MIN_SCAN_INTERVAL,
 )
@@ -216,12 +219,24 @@ class PrologueOptionsFlow(OptionsFlow):
                     data={**self.config_entry.data, CONF_PIN: new_pin},
                 )
             user_input[CONF_SCAN_INTERVAL] = int(user_input[CONF_SCAN_INTERVAL])
+            user_input[CONF_CLIMATE_TIMEOUT] = int(user_input[CONF_CLIMATE_TIMEOUT])
             return self.async_create_entry(data=user_input)
 
-        current = int(
-            self.config_entry.options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)
-        )
+        options = self.config_entry.options
+        current = int(options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL))
+        climate_timeout = int(options.get(CONF_CLIMATE_TIMEOUT, DEFAULT_CLIMATE_TIMEOUT))
         schema = _interval_schema(current).extend(
-            {vol.Optional(CONF_PIN): PASSWORD_SELECTOR}
+            {
+                vol.Required(CONF_CLIMATE_TIMEOUT, default=climate_timeout): NumberSelector(
+                    NumberSelectorConfig(
+                        min=0,
+                        max=MAX_CLIMATE_TIMEOUT,
+                        step=1,
+                        mode=NumberSelectorMode.BOX,
+                        unit_of_measurement="min",
+                    )
+                ),
+                vol.Optional(CONF_PIN): PASSWORD_SELECTOR,
+            }
         )
         return self.async_show_form(step_id="init", data_schema=schema)
