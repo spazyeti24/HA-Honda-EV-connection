@@ -383,6 +383,13 @@ def _climate(hass, key="climate_on", domain="binary_sensor"):
     return hass.states.get(entity_id).state
 
 
+def _climate_attrs(hass):
+    entity_id = er.async_get(hass).async_get_entity_id(
+        "binary_sensor", DOMAIN, f"{VIN}_climate_on"
+    )
+    return hass.states.get(entity_id).attributes
+
+
 async def _tick(hass, freezer, **delta):
     freezer.tick(timedelta(**delta))
     async_fire_time_changed(hass)
@@ -412,6 +419,23 @@ async def test_stuck_climate_turns_off_after_session(hass: HomeAssistant, climat
     await hass.async_block_till_done()
     assert _climate(hass) == "off"
     assert entry.runtime_data.data.climate_reported == "ON"
+
+    # Honda's own report stays visible as attributes
+    attrs = _climate_attrs(hass)
+    assert attrs["reported_status"] == "ON"
+    assert attrs["reported_on"] is True
+
+
+async def test_reported_attributes_follow_honda(hass: HomeAssistant, climate):
+    entry = await _setup(hass, MANUAL_30, patch_climate=False)
+    assert _climate_attrs(hass)["reported_on"] is True
+
+    climate.return_value = {"climateStatus": "OFF"}
+    await entry.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+    attrs = _climate_attrs(hass)
+    assert attrs["reported_status"] == "OFF"
+    assert attrs["reported_on"] is False
 
 
 async def test_start_begins_new_session(hass: HomeAssistant, climate, freezer):

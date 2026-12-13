@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import Any
 
 from homeassistant.components.binary_sensor import (
     BinarySensorDeviceClass,
@@ -22,6 +23,16 @@ from .entity import PrologueEntity
 @dataclass(frozen=True, kw_only=True)
 class PrologueBinaryDescription(BinarySensorEntityDescription):
     value_fn: Callable[[VehicleData], bool | None]
+    attrs_fn: Callable[[VehicleData], dict[str, Any]] | None = None
+
+
+def _climate_reported_attrs(d: VehicleData) -> dict[str, Any]:
+    """Honda's own climate report, which can stay on after a session ends."""
+    reported = d.climate_reported
+    return {
+        "reported_status": reported,
+        "reported_on": None if reported is None else reported not in CLIMATE_OFF_STATES,
+    }
 
 
 BINARY_SENSORS: tuple[PrologueBinaryDescription, ...] = (
@@ -44,6 +55,7 @@ BINARY_SENSORS: tuple[PrologueBinaryDescription, ...] = (
         value_fn=lambda d: (
             None if d.climate_status is None else d.climate_status not in CLIMATE_OFF_STATES
         ),
+        attrs_fn=_climate_reported_attrs,
     ),
 )
 
@@ -69,3 +81,9 @@ class PrologueBinarySensor(PrologueEntity, BinarySensorEntity):
     @property
     def is_on(self) -> bool | None:
         return self.entity_description.value_fn(self.coordinator.data)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        if self.entity_description.attrs_fn is None:
+            return None
+        return self.entity_description.attrs_fn(self.coordinator.data)

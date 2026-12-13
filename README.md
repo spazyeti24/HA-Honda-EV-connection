@@ -100,6 +100,11 @@ without waking the car. Pressing Start again starts a new session.
 Change the length with the integration's **Configure** button. Set it to
 **0** to always show what Honda reports.
 
+Climate running also has two attributes with Honda's own report:
+`reported_status` (for example `ON` or `OFF`) and `reported_on` (`true` or
+`false`). If `reported_on` is still `true` before you start the car, you
+can press **Stop climate** first so the next "on" report is a fresh one.
+
 ## Privacy
 
 Your HondaLink password and PIN are stored in Home Assistant's config
