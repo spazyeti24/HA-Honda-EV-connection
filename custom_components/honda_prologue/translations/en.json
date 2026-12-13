@@ -35,9 +35,10 @@
     "step": {
       "init": {
         "title": "Honda EV options",
-        "description": "How often Home Assistant asks the car for an update. Set 0 to only update when you press Refresh. Checking very often can wake the car and drain its 12V battery.",
+        "description": "How often Home Assistant asks the car for an update. Set 0 to only update when you press Refresh. Checking very often can wake the car and drain its 12V battery.\n\nHonda sometimes keeps reporting climate as on after a remote session has ended. Climate session length is how long an \"on\" report is believed after the session starts; after that, Climate running shows off. Set 0 to always believe Honda.",
         "data": {
           "scan_interval": "Update interval (minutes, 0 = manual only)",
+          "climate_timeout": "Climate session length (minutes, 0 = always believe Honda)",
           "pin": "New vehicle PIN (leave blank to keep current)"
         }
       }

@@ -17,10 +17,13 @@ from homeassistant.util import dt as dt_util
 
 from .api import HondaApi, HondaAuthError, HondaCommandError, HondaError
 from .const import (
+    CLIMATE_OFF_STATES,
     COMMAND_REFRESH_DELAYS,
+    CONF_CLIMATE_TIMEOUT,
     CONF_PIN,
     CONF_SCAN_INTERVAL,
     CONF_VIN,
+    DEFAULT_CLIMATE_TIMEOUT,
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
     TIRE_POSITIONS,
@@ -49,7 +52,10 @@ class VehicleData:
     odometer: float | None = None
     odometer_unit: str = "mi"
     tire_pressure_kpa: dict[str, float] = field(default_factory=dict)
+    # What the entities show: Honda's report, or OFF once the session has ended.
     climate_status: str | None = None
+    # Honda's raw report, which can stay "on" after a session ends.
+    climate_reported: str | None = None
     last_updated: datetime | None = None
     raw: dict[str, Any] = field(default_factory=dict)
 
@@ -140,7 +146,7 @@ def parse_dashboard(payload: dict[str, Any], previous: VehicleData) -> VehicleDa
 
     precond = _value(charge_mode, "cabinPrecondRequest")
     if precond:
-        data.climate_status = str(precond).upper()
+        data.climate_status = data.climate_reported = str(precond).upper()
 
     data.last_updated = dt_util.utcnow()
     return data
@@ -164,6 +170,10 @@ class PrologueCoordinator(DataUpdateCoordinator[VehicleData]):
         self.vin: str = entry.data[CONF_VIN]
         self.climate_temperature: float | None = None
         self._pending_refreshes: list[CALLBACK_TYPE] = []
+        # When the current climate session started (Start press, or the first
+        # "on" report after an "off"). None while Honda reports climate off.
+        self._climate_on_since: datetime | None = None
+        self._cancel_climate_expiry: CALLBACK_TYPE | None = None
 
     @property
     def pin(self) -> str:
@@ -178,6 +188,56 @@ class PrologueCoordinator(DataUpdateCoordinator[VehicleData]):
     @property
     def scan_interval_minutes(self) -> int:
         return int(self.config_entry.options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL))
+
+    @property
+    def climate_timeout(self) -> timedelta | None:
+        """How long an "on" climate report is trusted (None = always)."""
+        minutes = int(
+            self.config_entry.options.get(CONF_CLIMATE_TIMEOUT, DEFAULT_CLIMATE_TIMEOUT)
+        )
+        return timedelta(minutes=minutes) if minutes > 0 else None
+
+    @callback
+    def _effective_climate(self, reported: str | None) -> str | None:
+        """Turn Honda's climate report into what the entities should show.
+
+        Honda can keep reporting climate as on after a remote session ends, so
+        an "on" report only counts until the session would have timed out.
+        """
+        if self._cancel_climate_expiry:
+            self._cancel_climate_expiry()
+            self._cancel_climate_expiry = None
+        if reported is None or reported in CLIMATE_OFF_STATES:
+            self._climate_on_since = None
+            return reported
+
+        now = dt_util.utcnow()
+        if self._climate_on_since is None:
+            self._climate_on_since = now
+        timeout = self.climate_timeout
+        if timeout is None:
+            return reported
+        ends = self._climate_on_since + timeout
+        if now >= ends:
+            return "OFF"
+        self._cancel_climate_expiry = async_call_later(
+            self.hass, (ends - now).total_seconds(), self._climate_session_ended
+        )
+        return reported
+
+    @callback
+    def _climate_session_ended(self, _now: datetime) -> None:
+        """The session has timed out: show climate as off without asking the car."""
+        self._cancel_climate_expiry = None
+        self.apply_climate_timeout()
+
+    @callback
+    def apply_climate_timeout(self) -> None:
+        """Re-check the climate session (after it times out or the setting changes)."""
+        if self.data is None:
+            return
+        self.data.climate_status = self._effective_climate(self.data.climate_reported)
+        self.async_update_listeners()
 
     @callback
     def apply_scan_interval(self, minutes: int) -> None:
@@ -207,11 +267,21 @@ class PrologueCoordinator(DataUpdateCoordinator[VehicleData]):
             climate = await self.api.get_climate_status(self.vin)
             status = climate.get("climateStatus") if isinstance(climate, dict) else None
             if status:
-                data.climate_status = str(status).upper()
+                data.climate_status = data.climate_reported = str(status).upper()
         except HondaError as err:
             _LOGGER.debug("Climate status unavailable: %s", err)
 
+        data.climate_status = self._effective_climate(data.climate_reported)
         return data
+
+    async def async_start_climate(self, temperature: int) -> None:
+        """Start cabin climate. A new session starts now, even if Honda still
+        reports the last one as on."""
+        await self.async_run_command(
+            "Start climate",
+            lambda: self.api.start_climate(self.vin, self.pin, temperature),
+        )
+        self._climate_on_since = dt_util.utcnow()
 
     async def async_run_command(
         self, name: str, command: Callable[[], Awaitable[None]]
@@ -247,4 +317,7 @@ class PrologueCoordinator(DataUpdateCoordinator[VehicleData]):
         for cancel in self._pending_refreshes:
             cancel()
         self._pending_refreshes = []
+        if self._cancel_climate_expiry:
+            self._cancel_climate_expiry()
+            self._cancel_climate_expiry = None
         await super().async_shutdown()

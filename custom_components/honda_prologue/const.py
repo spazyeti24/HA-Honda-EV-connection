@@ -19,6 +19,15 @@ DEFAULT_SCAN_INTERVAL = 30
 MIN_SCAN_INTERVAL = 0
 MAX_SCAN_INTERVAL = 1440
 
+# Honda's servers can keep reporting climate as on after a remote session has
+# ended. An "on" report is trusted for this many minutes after the session
+# started; 0 = always trust Honda. Honda documents remote start as running for
+# up to 60 minutes.
+CONF_CLIMATE_TIMEOUT = "climate_timeout"
+DEFAULT_CLIMATE_TIMEOUT = 60
+MAX_CLIMATE_TIMEOUT = 120
+CLIMATE_OFF_STATES = ("OFF", "UNKNOWN")
+
 DEFAULT_CLIMATE_TEMP_F = 72
 MIN_CLIMATE_TEMP_F = 60
 MAX_CLIMATE_TEMP_F = 85

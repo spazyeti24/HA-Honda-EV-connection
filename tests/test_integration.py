@@ -19,6 +19,7 @@ from pytest_homeassistant_custom_component.common import (
 
 from custom_components.honda_prologue.api import HondaAuthError, HondaConnectionError
 from custom_components.honda_prologue.const import (
+    CONF_CLIMATE_TIMEOUT,
     CONF_PIN,
     CONF_SCAN_INTERVAL,
     CONF_VIN,
@@ -154,7 +155,9 @@ def fetch():
         yield mock
 
 
-async def _setup(hass, options=None):
+async def _setup(hass, options=None, *, patch_climate=True):
+    from contextlib import nullcontext
+
     from homeassistant.util.unit_system import US_CUSTOMARY_SYSTEM
 
     hass.config.units = US_CUSTOMARY_SYSTEM
@@ -166,9 +169,13 @@ async def _setup(hass, options=None):
         options=options if options is not None else {CONF_SCAN_INTERVAL: 30},
     )
     entry.add_to_hass(hass)
-    with patch(
-        "custom_components.honda_prologue.api.HondaApi.get_climate_status",
-        AsyncMock(return_value={"climateStatus": "OFF"}),
+    with (
+        patch(
+            "custom_components.honda_prologue.api.HondaApi.get_climate_status",
+            AsyncMock(return_value={"climateStatus": "OFF"}),
+        )
+        if patch_climate
+        else nullcontext()
     ):
         assert await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
@@ -353,3 +360,147 @@ async def test_mqtt_timeout(hass: HomeAssistant):
     ), patch.object(m, "CONNECT_TIMEOUT", 0.05):
         with pytest.raises(HondaConnectionError):
             await m.async_fetch_dashboard(hass, api, VIN)
+
+
+# --- Climate status that Honda leaves stuck on -----------------------------
+
+
+@pytest.fixture
+def climate():
+    """Honda's climate report; set climate.return_value mid-test."""
+    with patch(
+        "custom_components.honda_prologue.coordinator.async_fetch_dashboard",
+        AsyncMock(return_value=PAYLOAD),
+    ), patch(
+        "custom_components.honda_prologue.api.HondaApi.get_climate_status",
+        AsyncMock(return_value={"climateStatus": "ON"}),
+    ) as mock:
+        yield mock
+
+
+def _climate(hass, key="climate_on", domain="binary_sensor"):
+    entity_id = er.async_get(hass).async_get_entity_id(domain, DOMAIN, f"{VIN}_{key}")
+    return hass.states.get(entity_id).state
+
+
+async def _tick(hass, freezer, **delta):
+    freezer.tick(timedelta(**delta))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+
+
+MANUAL_30 = {CONF_SCAN_INTERVAL: 0, CONF_CLIMATE_TIMEOUT: 30}
+
+
+async def test_stuck_climate_turns_off_after_session(hass: HomeAssistant, climate, freezer):
+    entry = await _setup(hass, MANUAL_30, patch_climate=False)
+    assert _climate(hass) == "on"
+    assert _climate(hass, "climate_status", "sensor") == "On"
+
+    await _tick(hass, freezer, minutes=29)
+    assert _climate(hass) == "on"
+
+    # Session over: shows off without asking the car
+    calls = climate.await_count
+    await _tick(hass, freezer, minutes=2)
+    assert _climate(hass) == "off"
+    assert _climate(hass, "climate_status", "sensor") == "Off"
+    assert climate.await_count == calls
+
+    # Honda still says on, but the session is over
+    await entry.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+    assert _climate(hass) == "off"
+    assert entry.runtime_data.data.climate_reported == "ON"
+
+
+async def test_start_begins_new_session(hass: HomeAssistant, climate, freezer):
+    await _setup(hass, MANUAL_30, patch_climate=False)
+    await _tick(hass, freezer, minutes=31)
+    assert _climate(hass) == "off"
+
+    start = er.async_get(hass).async_get_entity_id(
+        "button", DOMAIN, f"{VIN}_start_climate"
+    )
+    with patch("custom_components.honda_prologue.api.HondaApi.start_climate", AsyncMock()):
+        await hass.services.async_call(
+            "button", "press", {"entity_id": start}, blocking=True
+        )
+    # Nothing changes until the car reports in
+    assert _climate(hass) == "off"
+
+    # Follow-up check 30 s after the press: on again, timed from the press
+    await _tick(hass, freezer, seconds=30)
+    assert _climate(hass) == "on"
+    await _tick(hass, freezer, minutes=29)
+    assert _climate(hass) == "on"
+    await _tick(hass, freezer, minutes=1)
+    assert _climate(hass) == "off"
+
+
+async def test_start_climate_action_begins_new_session(
+    hass: HomeAssistant, climate, freezer
+):
+    await _setup(hass, MANUAL_30, patch_climate=False)
+    await _tick(hass, freezer, minutes=31)
+    assert _climate(hass) == "off"
+
+    from homeassistant.helpers import device_registry as dr
+
+    device = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, VIN)})
+    with patch("custom_components.honda_prologue.api.HondaApi.start_climate", AsyncMock()):
+        await hass.services.async_call(
+            DOMAIN, "start_climate", {"device_id": device.id}, blocking=True
+        )
+    await _tick(hass, freezer, seconds=30)
+    assert _climate(hass) == "on"
+
+
+async def test_off_report_resets_session(hass: HomeAssistant, climate, freezer):
+    entry = await _setup(hass, MANUAL_30, patch_climate=False)
+    coordinator = entry.runtime_data
+    await _tick(hass, freezer, minutes=31)
+    assert _climate(hass) == "off"
+
+    climate.return_value = {"climateStatus": "OFF"}
+    await coordinator.async_refresh()
+    await hass.async_block_till_done()
+    assert _climate(hass) == "off"
+
+    # Started from the Honda app: the next "on" report starts a new session
+    climate.return_value = {"climateStatus": "ON"}
+    await coordinator.async_refresh()
+    await hass.async_block_till_done()
+    assert _climate(hass) == "on"
+    await _tick(hass, freezer, minutes=31)
+    assert _climate(hass) == "off"
+
+
+async def test_climate_timeout_zero_trusts_honda(hass: HomeAssistant, climate, freezer):
+    await _setup(hass, {CONF_SCAN_INTERVAL: 0, CONF_CLIMATE_TIMEOUT: 0}, patch_climate=False)
+    await _tick(hass, freezer, hours=3)
+    assert _climate(hass) == "on"
+
+
+async def test_climate_timeout_default_is_60(hass: HomeAssistant, climate, freezer):
+    await _setup(hass, {CONF_SCAN_INTERVAL: 0}, patch_climate=False)
+    await _tick(hass, freezer, minutes=59)
+    assert _climate(hass) == "on"
+    await _tick(hass, freezer, minutes=2)
+    assert _climate(hass) == "off"
+
+
+async def test_options_flow_sets_climate_timeout(hass: HomeAssistant, climate, freezer):
+    entry = await _setup(hass, MANUAL_30, patch_climate=False)
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    assert result["type"] is FlowResultType.FORM
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {CONF_SCAN_INTERVAL: 0, CONF_CLIMATE_TIMEOUT: 10}
+    )
+    await hass.async_block_till_done()
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert entry.options == {CONF_SCAN_INTERVAL: 0, CONF_CLIMATE_TIMEOUT: 10}
+
+    # The new length applies to the session already running
+    await _tick(hass, freezer, minutes=11)
+    assert _climate(hass) == "off"

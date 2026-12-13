@@ -86,6 +86,20 @@ command, the integration checks again about 30 and 90 seconds later.
 If the car doesn't answer (asleep or no signal), the last known values
 stay on screen and the next check tries again.
 
+## Climate status that gets stuck on
+
+Honda's servers sometimes keep reporting climate as on after a remote
+session has ended. To keep **Climate running** accurate, an "on" report is
+only believed for the **Climate session length** (default **60 minutes**,
+Honda's documented remote start limit) after the session starts. A session
+starts when you press **Start climate** or use the `start_climate` action,
+or at the first "on" report after an "off" one (for example, a start from
+the Honda app). Once the time is up, Climate and Climate running show off
+without waking the car. Pressing Start again starts a new session.
+
+Change the length with the integration's **Configure** button. Set it to
+**0** to always show what Honda reports.
+
 ## Privacy
 
 Your HondaLink password and PIN are stored in Home Assistant's config

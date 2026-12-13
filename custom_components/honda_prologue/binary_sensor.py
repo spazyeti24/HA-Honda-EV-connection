@@ -14,6 +14,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import PrologueConfigEntry
+from .const import CLIMATE_OFF_STATES
 from .coordinator import VehicleData
 from .entity import PrologueEntity
 
@@ -41,7 +42,7 @@ BINARY_SENSORS: tuple[PrologueBinaryDescription, ...] = (
         name="Climate running",
         device_class=BinarySensorDeviceClass.RUNNING,
         value_fn=lambda d: (
-            None if d.climate_status is None else d.climate_status not in ("OFF", "UNKNOWN")
+            None if d.climate_status is None else d.climate_status not in CLIMATE_OFF_STATES
         ),
     ),
 )

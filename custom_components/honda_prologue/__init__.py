@@ -33,7 +33,7 @@ from .coordinator import PrologueCoordinator
 _LOGGER = logging.getLogger(__name__)
 
 CARD_URL = "/honda_prologue"
-CARD_VERSION = "0.2.1"
+CARD_VERSION = "0.3.0"
 
 PLATFORMS: list[Platform] = [
     Platform.BINARY_SENSOR,
@@ -75,12 +75,7 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
             or coordinator.climate_temperature
             or 72
         )
-        await coordinator.async_run_command(
-            "Start climate",
-            lambda: coordinator.api.start_climate(
-                coordinator.vin, coordinator.pin, temperature
-            ),
-        )
+        await coordinator.async_start_climate(temperature)
 
     hass.services.async_register(
         DOMAIN, SERVICE_START_CLIMATE, _start_climate, schema=START_CLIMATE_SCHEMA
@@ -128,11 +123,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: PrologueConfigEntry) -> 
 
 
 async def _async_options_updated(hass: HomeAssistant, entry: PrologueConfigEntry) -> None:
-    """Apply a new update interval without reloading."""
+    """Apply new options without reloading."""
     coordinator = entry.runtime_data
     coordinator.apply_scan_interval(
         entry.options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)
     )
+    coordinator.apply_climate_timeout()
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: PrologueConfigEntry) -> bool:
